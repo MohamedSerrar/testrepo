@@ -1,14 +1,14 @@
 package com.recruitment.backend_app.Models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
@@ -81,7 +81,7 @@ public class Application {
     @Column(name = "ai_score")
     private Double aiScore; // Score de matching 0-100
 
-    @Type(JsonType.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "ai_analysis", columnDefinition = "jsonb")
     private String aiAnalysis; // {"strengths": [...], "gaps": [...], "recommendations": [...]}
 
@@ -137,10 +137,10 @@ public class Application {
         if (status == null) {
             status = ApplicationStatus.PENDING;
         }
+        validateApplication();
     }
 
     @PreUpdate
-    @PrePersist
     private void validateApplication() {
         // Vérifier que CV appartient à l'applicant
         if (cv != null && applicantProfile != null && 

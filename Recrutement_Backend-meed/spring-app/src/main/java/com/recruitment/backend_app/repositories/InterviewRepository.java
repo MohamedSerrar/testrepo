@@ -61,7 +61,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     @Query("""
         SELECT i FROM Interview i
         WHERE i.scheduledAt >= CURRENT_TIMESTAMP
-        AND i.status = com.recruitment.entity.Interview.InterviewStatus.SCHEDULED
+        AND i.status = InterviewStatus.SCHEDULED
         ORDER BY i.scheduledAt ASC
     """)
     List<Interview> findUpcomingInterviews();
@@ -70,7 +70,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     @Query("""
         SELECT i FROM Interview i
         WHERE i.scheduledAt < CURRENT_TIMESTAMP
-        AND i.status = com.recruitment.entity.Interview.InterviewStatus.SCHEDULED
+        AND i.status = InterviewStatus.SCHEDULED
         ORDER BY i.scheduledAt DESC
     """)
     List<Interview> findOverdueInterviews();
@@ -94,7 +94,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
         JOIN a.job j
         WHERE j.recruiterProfile.id = :recruiterId
         AND i.scheduledAt >= CURRENT_TIMESTAMP
-        AND i.status = com.recruitment.entity.Interview.InterviewStatus.SCHEDULED
+        AND i.status = InterviewStatus.SCHEDULED
         ORDER BY i.scheduledAt ASC
     """)
     List<Interview> findUpcomingByRecruiterId(@Param("recruiterId") Long recruiterId);
@@ -116,7 +116,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
         JOIN i.application a
         WHERE a.applicantProfile.id = :applicantId
         AND i.scheduledAt >= CURRENT_TIMESTAMP
-        AND i.status = com.recruitment.entity.Interview.InterviewStatus.SCHEDULED
+        AND i.status = InterviewStatus.SCHEDULED
         ORDER BY i.scheduledAt ASC
     """)
     List<Interview> findUpcomingByApplicantId(@Param("applicantId") Long applicantId);
@@ -147,7 +147,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     @Query("""
         SELECT i FROM Interview i
         WHERE i.scheduledAt BETWEEN CURRENT_TIMESTAMP AND :endTime
-        AND i.status = com.recruitment.entity.Interview.InterviewStatus.SCHEDULED
+        AND i.status = InterviewStatus.SCHEDULED
         ORDER BY i.scheduledAt ASC
     """)
     List<Interview> findInterviewsForReminder(@Param("endTime") LocalDateTime endTime);
@@ -171,7 +171,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     
     // Marquer comme complété
     @Modifying
-    @Query("UPDATE Interview i SET i.status = com.recruitment.entity.Interview.InterviewStatus.COMPLETED WHERE i.id = :id")
+    @Query("UPDATE Interview i SET i.status = InterviewStatus.COMPLETED WHERE i.id = :id")
     void markAsCompleted(@Param("id") Long id);
     
     // ========== DELETE ==========

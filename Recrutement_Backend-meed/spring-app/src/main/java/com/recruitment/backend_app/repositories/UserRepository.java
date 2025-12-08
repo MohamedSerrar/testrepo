@@ -41,10 +41,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     
     // ============= Search =============
     
-    @Query("SELECT u FROM User u WHERE LOWER(u.firstName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))")
-    Page<User> searchUsers(@Param("keyword") String keyword, Pageable pageable);
+       @Query("SELECT u FROM User u WHERE LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+       Page<User> searchUsers(@Param("keyword") String keyword, Pageable pageable);
     
     // ============= Statistics =============
     
@@ -79,18 +77,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     
     interface UserBasicInfo {
         Long getId();
-        String getFirstName();
-        String getLastName();
         String getEmail();
        User.UserRole getRole();
         Boolean getIsActive();
     }
     
-    @Query("SELECT u.id AS id, u.firstName AS firstName, u.lastName AS lastName, " +
-           "u.email AS email, u.role AS role, u.isActive AS isActive FROM User u")
+   @Query("SELECT u.id AS id, u.email AS email, u.role AS role, u.isActive AS isActive FROM User u")
     List<UserBasicInfo> findAllBasicInfo();
     
-    @Query("SELECT u.id AS id, u.firstName AS firstName, u.lastName AS lastName, " +
-           "u.email AS email, u.role AS role, u.isActive AS isActive FROM User u WHERE u.role = :role")
+   @Query("SELECT u.id AS id, u.email AS email, u.role AS role, u.isActive AS isActive FROM User u WHERE u.role = :role")
        List<UserBasicInfo> findBasicInfoByRole(@Param("role") User.UserRole role);
 }

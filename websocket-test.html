@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Chat Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .chat-box { border: 1px solid #ccc; height: 300px; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
+        .message { padding: 5px; margin: 5px 0; background: #f0f0f0; border-radius: 5px; }
+        .sent { background: #dcf8c6; text-align: right; }
+        input, button { padding: 10px; margin: 5px; }
+        input { width: 60%; }
+        button { cursor: pointer; background: #4CAF50; color: white; border: none; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .connected { background: #c8e6c9; }
+        .disconnected { background: #ffcdd2; }
+        .log { font-family: monospace; font-size: 12px; background: #333; color: #0f0; padding: 10px; height: 150px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔌 WebSocket Chat Test</h1>
+    
+    <div id="status" class="status disconnected">Disconnected</div>
+    
+    <h3>Configuration</h3>
+    <div>
+        <label>User ID: <input type="number" id="userId" value="1"></label>
+        <label>Conversation ID: <input type="number" id="conversationId" value="1"></label>
+        <button onclick="connect()">Connect</button>
+        <button onclick="disconnect()">Disconnect</button>
+    </div>
+    
+    <h3>Chat</h3>
+    <div id="chatBox" class="chat-box"></div>
+    
+    <div>
+        <input type="text" id="messageInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+    
+    <h3>Debug Log</h3>
+    <div id="log" class="log"></div>
+    
+    <script>
+        let stompClient = null;
+        
+        function log(msg) {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `[${time}] ${msg}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(msg);
+        }
+        
+        function setStatus(connected) {
+            const status = document.getElementById('status');
+            status.className = 'status ' + (connected ? 'connected' : 'disconnected');
+            status.textContent = connected ? '✓ Connected to WebSocket' : '✗ Disconnected';
+        }
+        
+        function connect() {
+            const conversationId = document.getElementById('conversationId').value;
+            const userId = document.getElementById('userId').value;
+            
+            log(`Connecting as User ${userId} to Conversation ${conversationId}...`);
+            
+            const socket = new SockJS('http://localhost:8080/ws');
+            stompClient = Stomp.over(socket);
+            
+            stompClient.connect({}, function(frame) {
+                log('Connected: ' + frame);
+                setStatus(true);
+                
+                // Subscribe to conversation topic
+                stompClient.subscribe('/topic/conversation/' + conversationId, function(message) {
+                    log('Received on /topic/conversation: ' + message.body);
+                    showMessage(JSON.parse(message.body), false);
+                });
+                
+                // Subscribe to personal notifications
+                stompClient.subscribe('/queue/user/' + userId + '/notifications', function(message) {
+                    log('Received notification: ' + message.body);
+                });
+                
+                log('Subscribed to /topic/conversation/' + conversationId);
+                log('Subscribed to /queue/user/' + userId + '/notifications');
+                
+            }, function(error) {
+                log('Error: ' + error);
+                setStatus(false);
+            });
+        }
+        
+        function disconnect() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+                log('Disconnected');
+            }
+            setStatus(false);
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            if (!content || !stompClient) return;
+            
+            const conversationId = document.getElementById('conversationId').value;
+            const userId = document.getElementById('userId').value;
+            
+            const message = {
+                conversationId: parseInt(conversationId),
+                senderId: parseInt(userId),
+                content: content
+            };
+            
+            log('Sending: ' + JSON.stringify(message));
+            stompClient.send('/app/chat.send', {}, JSON.stringify(message));
+            
+            showMessage({content: content, senderName: 'You', sentAt: new Date().toISOString()}, true);
+            input.value = '';
+        }
+        
+        function showMessage(msg, sent) {
+            const chatBox = document.getElementById('chatBox');
+            const div = document.createElement('div');
+            div.className = 'message' + (sent ? ' sent' : '');
+            const time = new Date(msg.sentAt).toLocaleTimeString();
+            div.innerHTML = `<strong>${msg.senderName}</strong> <small>(${time})</small><br>${msg.content}`;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>

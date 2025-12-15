@@ -18,7 +18,6 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            // No authentication layer wired yet; open everything for easier testing
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
 
         return http.build();
